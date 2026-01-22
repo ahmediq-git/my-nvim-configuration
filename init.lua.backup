@@ -1,0 +1,140 @@
+
+-- ========== BASIC SETTINGS ==========
+vim.opt.number = true
+vim.opt.relativenumber = true
+vim.opt.clipboard = "unnamedplus"
+vim.opt.tabstop = 2
+vim.opt.shiftwidth = 2
+vim.opt.expandtab = true
+vim.opt.ignorecase = true
+vim.opt.smartcase = true
+vim.opt.mouse = "a"
+vim.opt.termguicolors = true
+vim.g.mapleader = " "
+vim.opt.guicursor = ""
+
+-- ========== LAZY.NVIM ==========
+vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/lazy.nvim")
+
+require("lazy").setup({
+  -- VS Code theme
+  {
+    "Mofiqul/vscode.nvim",
+    priority = 1000,
+    config = function()
+      vim.cmd.colorscheme("vscode")
+    end,
+  },
+
+  -- Icons
+  { "nvim-tree/nvim-web-devicons" },
+
+  -- Status line
+  {
+    "nvim-lualine/lualine.nvim",
+    dependencies = { "nvim-tree/nvim-web-devicons" },
+    config = function()
+      require("lualine").setup({
+        options = { theme = "vscode", section_separators = "", component_separators = "" },
+      })
+    end,
+  },
+
+  -- Nvim Tree
+  {
+    "kyazdani42/nvim-tree.lua",
+    requires = "kyazdani42/nvim-web-devicons",
+    config = function()
+      require("nvim-tree").setup({
+        renderer = {
+          icons = {
+            glyphs = {
+              default = "",
+              symlink = "",
+              folder = {
+                arrow_open = "",
+                arrow_closed = "",
+                default = "",
+                open = "",
+                empty = "",
+                empty_open = "",
+                symlink = "",
+                symlink_open = "",
+              },
+              git = {
+                unstaged = "✗",
+                staged = "✓",
+                unmerged = "",
+                renamed = "➜",
+                untracked = "★",
+                deleted = "",
+                ignored = "◌",
+              },
+            },
+          },
+        },
+        view = { width = 30, side = "left", number = false, relativenumber = false },
+        git = { enable = true, ignore = false },
+        actions = { open_file = { quit_on_open = false, resize_window = true } },
+      })
+    end,
+  },
+
+  {
+    "3rd/image.nvim",
+    build = false,
+    config = function()
+      require("image").setup({
+        backend = "kitty",
+        integrations = {
+          markdown = {
+            enabled = true,
+            clear_in_insert_mode = false,
+            download_remote_images = true,
+            only_render_image_at_cursor = false,
+          },
+        },
+        max_width = 100,
+        max_height = 12,
+      })
+    end,
+  },
+})
+-- ========== NVIM-TREE KEYBINDINGS ==========
+-- Toggle tree
+vim.api.nvim_set_keymap("n", "<C-n>", ":NvimTreeToggle<CR>", { noremap = true, silent = true })
+-- Focus tree
+vim.api.nvim_set_keymap("n", "<leader>e", ":NvimTreeFocus<CR>", { noremap = true, silent = true })
+
+-- ========== IMAGE/PDF PREVIEW ==========
+function OpenInKitty()
+  local file = vim.fn.expand("<cfile>") -- file under cursor
+  local ext = file:match("^.+(%..+)$")
+  ext = ext and ext:lower() or ""
+
+  -- Image extensions
+  local image_exts = { ".png", ".jpg", ".jpeg", ".gif", ".webp" }
+  for _, e in ipairs(image_exts) do
+    if e == ext then
+      vim.fn.jobstart({ "kitty", "+kitten", "icat", file })
+      return
+    end
+  end
+
+  -- PDF
+  if ext == ".pdf" then
+    vim.fn.jobstart({ "zathura", file })
+    return
+  end
+
+  -- Fallback: open in buffer
+  vim.cmd("edit " .. file)
+end
+
+-- Keybinding to preview
+vim.api.nvim_set_keymap("n", "<leader>p", ":lua OpenInKitty()<CR>", { noremap = true, silent = true })
+
+-- Press Enter in NvimTree to preview
+vim.cmd([[
+  autocmd FileType NvimTree nnoremap <buffer> <CR> :lua OpenInKitty()<CR>
+]])
